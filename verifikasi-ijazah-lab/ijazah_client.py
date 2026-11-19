@@ -2,6 +2,7 @@
 
 File ini tidak berisi tampilan. Tampilan ada di app.py (Streamlit).
 """
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -31,6 +32,17 @@ CUSTOM_ERRORS = {
     "ERC721InvalidSender": "Ditolak: pengirim tidak valid.",
     "ERC721InvalidOwner": "Ditolak: alamat pemilik tidak valid.",
 }
+
+
+def sha256_hex(data: bytes) -> str:
+    """Hash SHA-256 dokumen (hex 64 karakter)."""
+    return hashlib.sha256(data).hexdigest()
+
+
+def hash_from_uri(uri):
+    """Ambil hash dokumen dari tokenURI berformat 'sha256:<hex>'. Kosong jika formatnya lain."""
+    uri = (uri or "").strip().lower()
+    return uri[len("sha256:"):] if uri.startswith("sha256:") else ""
 
 
 def short(addr):
@@ -181,6 +193,37 @@ class IjazahClient:
         fn = getattr(self.contract.functions, fn_name)(*args)
         tx_hash = fn.transact({"from": Web3.to_checksum_address(sender)})
         return self.wait_receipt(tx_hash)
+
+    # ---------- daftar & pencarian (semua data dibaca dari kontrak) ----------
+    def list_all(self):
+        """Baca seluruh ijazah: loop Token ID 1..N lewat nomorByTokenId (kontrak tidak punya fungsi daftar)."""
+        rows, token_id = [], 1
+        while True:
+            nomor = self.contract.functions.nomorByTokenId(token_id).call()
+            if not nomor:
+                break
+            d = self.cek_ijazah(nomor)
+            d["tokenURI"] = self.token_uri(token_id)
+            d["hashDokumen"] = hash_from_uri(d["tokenURI"])
+            rows.append(d)
+            token_id += 1
+        return rows
+
+    def find_by_hash(self, doc_hash):
+        doc_hash = (doc_hash or "").strip().lower()
+        return next((r for r in self.list_all() if doc_hash and r["hashDokumen"] == doc_hash), None)
+
+    def penerbit_address(self, token_id):
+        """Alamat wallet penerbit = pengirim mint (Transfer dari alamat 0x0). Cadangan: pemilik NFT saat ini."""
+        try:
+            zero = "0x" + "00" * 20
+            logs = self.contract.events.Transfer().get_logs(
+                from_block=0, argument_filters={"from": zero, "tokenId": int(token_id)})
+            if logs:
+                return self.w3.eth.get_transaction(logs[0]["transactionHash"])["from"]
+        except Exception:  # noqa: BLE001
+            pass
+        return self.get_owner(token_id)
 
     # ---------- riwayat ----------
     def history(self):

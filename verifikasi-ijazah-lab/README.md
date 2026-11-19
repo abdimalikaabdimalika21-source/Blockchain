@@ -80,3 +80,60 @@ Contoh `app.py` dari dosen di Google Classroom tidak tersedia, jadi `app.py` ini
 | "Jaringan MetaMask berbeda dengan jaringan RPC Python" | Pilih jaringan Hardhat Local (Chain ID 31337) di MetaMask |
 | Transaksi MetaMask gagal "nonce too high" setelah restart node | MetaMask > Pengaturan > Lanjutan > Hapus data aktivitas (reset akun) |
 | Pesan `has no attribute 'v2'` | Streamlit terlalu lama: `python -m pip install -U streamlit` |
+artifacts/ masuk .gitignore. Siapa pun yang clone repo ini (termasuk dosen atau teman kelompok) harus menjalankan npx hardhat compile dulu, kalau tidak aplikasi akan menampilkan “File ABI belum ada”.
+
+
+# Verifikasi Ijazah Blockchain – Modul 11-12 (Implementasi UI)
+
+Aplikasi web multi-halaman (Streamlit + Web3.py) untuk menerbitkan dan memverifikasi ijazah digital.
+Smart contract `VerifikasiIjazah.sol` (ERC-721 + Proof of Authority 3 validator) **tidak diubah**.
+
+## Cara menjalankan
+
+1. Install dependensi Node: `npm install` (di folder ini), lalu `npx hardhat compile` (membuat ABI di `artifacts/`).
+2. Terminal 1 (jangan ditutup): `npx hardhat node`
+3. Terminal 2: `npx hardhat run scripts/deploy.js --network localhost` (menulis `deployment.json`).
+   Setiap node di-restart, kontrak harus di-deploy ulang.
+4. Python: `python -m venv .venv`, aktifkan, lalu `python -m pip install -r requirements.txt`
+5. `streamlit run app.py`, buka http://localhost:8501
+6. (Opsional) MetaMask: jaringan RPC `http://127.0.0.1:8545`, Chain ID `31337`, impor akun uji dari output `hardhat node`
+   (Account #0, #1, #2 = validator). Tanpa MetaMask, pilih mode **Akun Hardhat** di sidebar.
+
+## Halaman dan hubungannya dengan smart contract
+
+| Halaman | Fungsi | Fungsi / data kontrak |
+|---|---|---|
+| Dashboard | Nama proyek, status koneksi, total ijazah, jumlah SAH/menunggu, total verifikasi, daftar validator | `nomorByTokenId`, `cekIjazah`, `tokenURI` |
+| Daftar Ijazah | Tabel semua ijazah (ID, nama, prodi, tahun, status), pencarian, filter | `nomorByTokenId` (loop), `cekIjazah` |
+| Terbitkan Ijazah | Form + validasi, unggah PDF → hash SHA-256 | **`inputDataIjazah`** (tulis), `isValidator` |
+| Detail Ijazah | Data lengkap, alamat penerbit, pemilik NFT, hash, persetujuan validator, QR Code | `cekIjazah`, `getOwner`, `tokenURI`, `hasApproved`, event `Transfer` (alamat penerbit) |
+| Verifikasi Ijazah | Cek lewat nomor, Token ID, PDF, atau hash → **VALID / TIDAK VALID** (juga dibuka dari QR) | `cekIjazah`, `cekIjazahByTokenId`, `tokenURI` |
+| Persetujuan & Transfer | Validator menyetujui; transfer NFT | **`setujuiIjazah`**, **`transferFrom`** |
+| Wallet & Transaksi | Alamat, saldo, peran, status transaksi (menunggu/berhasil/ditolak), hash yang bisa disalin | `isValidator`, `balanceOf` |
+
+## Catatan desain
+
+- **Hash dokumen** disimpan di `tokenURI` dengan format `sha256:<64 hex>` (tanpa mengubah kontrak).
+- **Daftar ijazah**: kontrak tidak punya fungsi daftar, jadi aplikasi melakukan loop `nomorByTokenId(1..N)`.
+- **Total verifikasi** dihitung di aplikasi (`cekIjazah` adalah fungsi view, tidak mencatat apa pun di blockchain);
+  angkanya kembali 0 jika server Streamlit di-restart.
+- **QR Code** berisi `<Alamat aplikasi>/verifikasi?nomor=...`; atur "Alamat aplikasi" di sidebar bila diakses dari HP/jaringan lain.
+- **Validasi form**: nomor wajib, NIM angka 5-20 digit, nama min. 3 karakter, tahun 4 digit, hash 64 hex, serta cek duplikat nomor/hash sebelum transaksi dikirim.
+
+## Struktur
+
+```
+app.py            navigasi multi-halaman
+common.py         koneksi, sidebar, MetaMask, pengiriman transaksi, validasi, QR
+ijazah_client.py  logika Web3.py (baca/tulis kontrak)
+views/            satu file per halaman
+```
+
+## Skenario uji
+1. Terbitkan ijazah (akun #0) dengan PDF → muncul di Daftar → buka Detail.
+2. Setujui dari akun #0, #1, #2 sampai SAH → Verifikasi menampilkan **VALID**.
+3. Gagal: terbitkan dari akun #3 (bukan validator), NIM berisi huruf, nomor ganda, setujui dua kali, PDF yang diubah saat verifikasi (**TIDAK VALID**).
+
+## Belum diuji
+Kode ditulis tanpa Streamlit/web3 terpasang di lingkungan penulis, jadi jalankan skenario di atas sekali sebelum
+screenshot dan video. Popup MetaMask juga perlu dicoba langsung di browser.

@@ -1,5 +1,6 @@
 const hre = require("hardhat");
 const fs = require("fs");
+const path = require("path");
 
 async function main() {
   // Tiga akun pertama dari `npx hardhat node` dijadikan validator PoA
@@ -23,9 +24,10 @@ async function main() {
   console.log("Validator Akademik   :", akademik.address);
   console.log("Validator Admin      :", admin.address);
 
+  const deploymentPath = path.join(__dirname, "..", "deployment.json");
   // Disimpan agar app.py (Streamlit) tahu alamat kontrak terbaru
   fs.writeFileSync(
-    "deployment.json",
+    deploymentPath,
     JSON.stringify(
       {
         contract: "VerifikasiIjazah",
@@ -42,7 +44,7 @@ async function main() {
       2
     )
   );
-  console.log("Info deployment disimpan di deployment.json");
+  console.log("Info deployment disimpan di", deploymentPath);
 }
 
 main().catch((error) => {
