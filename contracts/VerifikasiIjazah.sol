@@ -3,6 +3,13 @@ pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
 
+contract WaktuBlockchain {
+
+    function ambilWaktu() public view returns (uint256) {
+        return block.timestamp;
+    }
+}
+
 contract VerifikasiIjazah is ERC721URIStorage {
 
     // ==========================================
@@ -128,8 +135,17 @@ contract VerifikasiIjazah is ERC721URIStorage {
         require(hasApproved[_nomor][msg.sender] == false, "Anda sudah menyetujui data ini");
         require(daftarIjazah[_nomor].sudahValid == false, "Ijazah sudah disahkan");
 
+        // Simpan jumlah persetujuan sebelum perubahan untuk diperiksa SMTChecker.
+        uint256 jumlahPersetujuanSebelumnya = daftarIjazah[_nomor].jumlahPersetujuan;
+
         hasApproved[_nomor][msg.sender] = true;
         daftarIjazah[_nomor].jumlahPersetujuan += 1;
+
+        // INVARIAN 1:
+        // Setiap persetujuan yang berhasil harus menambah jumlah persetujuan tepat satu.
+        assert(
+            daftarIjazah[_nomor].jumlahPersetujuan == jumlahPersetujuanSebelumnya + 1
+        );
 
         emit PersetujuanMasuk(_nomor, msg.sender);
 
@@ -137,6 +153,13 @@ contract VerifikasiIjazah is ERC721URIStorage {
             daftarIjazah[_nomor].sudahValid = true;
             emit IjazahSah(_nomor, daftarIjazah[_nomor].tokenId);
         }
+
+        // INVARIAN 2:
+        // Ijazah hanya boleh berstatus sah jika persetujuan memenuhi batas validator.
+        assert(
+            daftarIjazah[_nomor].sudahValid == false ||
+            daftarIjazah[_nomor].jumlahPersetujuan >= totalValidatorDibutuhkan
+        );
     }
 
     // ==========================================
