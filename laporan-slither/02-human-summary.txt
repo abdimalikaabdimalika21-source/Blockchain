@@ -1,0 +1,23 @@
+INFO:Printers:
+Compiled with Builder
+Total number of contracts in source files: 2
+Number of contracts in dependencies: 21
+Source lines of code (SLOC) in source files: 200
+Source lines of code (SLOC) in dependencies: 1717
+Number of  assembly lines: 0
+Number of optimization issues: 0
+Number of informational issues: 45
+Number of low issues: 1
+Number of medium issues: 9
+Number of high issues: 1
+
+Use: Openzeppelin-ERC721
+ERCs: ERC721, ERC165
+
++------------------+-------------+---------------+------------+--------------+----------+
+| Name             | # functions | ERCS          | ERC20 info | Complex code | Features |
++------------------+-------------+---------------+------------+--------------+----------+
+| WaktuBlockchain  | 1           |               |            | No           |          |
+| VerifikasiIjazah | 69          | ERC165,ERC721 |            | No           |          |
++------------------+-------------+---------------+------------+--------------+----------+
+INFO:Slither:. analyzed (23 contracts)

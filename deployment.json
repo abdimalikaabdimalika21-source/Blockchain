@@ -1,0 +1,13 @@
+{
+  "contract": "VerifikasiIjazah",
+  "address": "0xFd39e1eF0D84Ac95AFeD037976B9d6f23C7006A5",
+  "chainId": 11155111,
+  "network": "sepolia",
+  "transactionHash": "0x2a3d600def1f485b9a676ee43099788cc4bd5fbbe9a9d3d8d448d6f84fa90dc9",
+  "deployer": "0x89B63138789196524Cf75e536CE85e7E8E81B00d",
+  "validators": {
+    "universitas": "0x89B63138789196524Cf75e536CE85e7E8E81B00d",
+    "akademik": "0x852BEc574Dc31CD71aB5561af98905514200D140",
+    "admin": "0x5e1C7d00E10db22e43C3Ee8FA87bDBf2d29830D5"
+  }
+}
